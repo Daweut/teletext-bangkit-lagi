@@ -1,0 +1,621 @@
+/* ============================================================
+   teletext.css — Teletext Bangkit Lagi
+   40-col × 24-row teletext display
+   ============================================================ */
+
+/* ---------- Reset & base ----------------------------------- */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;           /* no browser scroll in viewer */
+  background: #000;
+  color: #fff;
+}
+/* Editor overrides: allow scroll when editor is visible */
+body.editor-open {
+  overflow: auto;
+}
+html:has(body.editor-open) {
+  overflow: auto;
+}
+
+/* ---------- Font ------------------------------------------- */
+/* VT323 (optional CDN). Falls back to Courier New (monospace). */
+body {
+  font-family: "VT323", "Courier New", Courier, monospace;
+}
+
+/* ---------- Full-screen layout ----------------------------- */
+#viewer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  padding: 0.5rem 0;
+  gap: 0.4rem;
+}
+
+/* ---------- Teletext screen wrapper ----------------------- */
+.screen-wrap {
+  /* Scales the fixed 40ch × 24-row screen to fit the viewport. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------- Teletext screen (the 40×24 grid) -------------- */
+.teletextScreen {
+  display: grid;
+  grid-template-columns: repeat(40, 1ch);
+  /* 24 rows; row height = 1 line; font-size controls the cell size. */
+  background: #000;
+  border: 2px solid #222;
+  line-height: 1;
+  /* Responsive font: clamp to keep 40ch width on-screen.
+     On a 1024px viewport 1ch ≈ 25px → 1000px wide, comfortable. */
+  font-size: clamp(14px, 2.5vmin, 26px);
+  /* Prevent text selection while navigating */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ---------- Individual cells ------------------------------- */
+.tt-cell {
+  display: inline-block;
+  width: 1ch;
+  height: 1.2em;
+  overflow: hidden;
+  white-space: pre;           /* preserve spaces */
+  text-align: center;
+}
+
+/* ---------- Row containers --------------------------------- */
+.tt-row {
+  grid-column: 1 / -1;       /* span all 40 columns */
+  display: flex;
+  align-items: stretch;
+}
+
+/* ---------- Foreground color classes ----------------------- */
+.fg-white   { color: #ffffff; }
+.fg-red     { color: #ff2020; }
+.fg-green   { color: #00e000; }
+.fg-yellow  { color: #ffff00; }
+.fg-blue    { color: #4080ff; }
+.fg-magenta { color: #ff40ff; }
+.fg-cyan    { color: #00ffff; }
+
+/* ---------- Background color classes (for header blocks) --- */
+.bg-red     { background: #ff2020; color: #000; }
+.bg-green   { background: #00e000; color: #000; }
+.bg-yellow  { background: #ffff00; color: #000; }
+.bg-blue    { background: #4080ff; color: #fff; }
+.bg-magenta { background: #ff40ff; color: #000; }
+.bg-cyan    { background: #00ffff; color: #000; }
+
+/* ---------- Flash / blink ---------------------------------- */
+@keyframes blink {
+  0%, 100% { visibility: visible; }
+  50%       { visibility: hidden;  }
+}
+.flash {
+  animation: blink 1s step-end infinite;
+}
+
+/* ---------- Header row (row 0) ----------------------------- */
+.tt-row-header {
+  background: #000;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 0.25ch;
+  grid-column: 1 / -1;
+  width: 40ch;
+}
+.header-pageno {
+  color: #ffffff;
+  font-weight: bold;
+  min-width: 6ch;
+  letter-spacing: 0.05ch;
+}
+.header-title {
+  color: #ffff00;
+  font-weight: bold;
+  text-align: center;
+  flex: 1;
+  letter-spacing: 0.1ch;
+}
+.header-clock {
+  color: #00ffff;
+  text-align: right;
+  min-width: 16ch;
+  letter-spacing: 0.05ch;
+}
+
+/* ---------- Reveal: content rows hidden until revealed ----- */
+.tt-row-content {
+  visibility: hidden;
+}
+.tt-row-content.revealed {
+  visibility: visible;
+}
+
+/* ---------- Fastext strip (below screen) ------------------- */
+.fastext-bar {
+  display: flex;
+  gap: 0.5rem;
+  width: 40ch;
+  /* font-size inherits from body, stays in sync with screen */
+}
+
+.ft-btn {
+  flex: 1;
+  padding: 0.25em 0;
+  border: none;
+  font-family: inherit;
+  font-size: 0.9em;
+  font-weight: bold;
+  text-align: center;
+  cursor: pointer;
+  border-radius: 2px;
+  letter-spacing: 0.05ch;
+  transition: opacity 0.15s;
+  color: #000;
+}
+
+.ft-btn:disabled,
+.ft-btn.inactive {
+  opacity: 0.25;
+  cursor: default;
+}
+
+.ft-red    { background: #ff2020; color: #fff; }
+.ft-green  { background: #00e000; color: #000; }
+.ft-yellow { background: #ffff00; color: #000; }
+.ft-blue   { background: #4080ff; color: #fff; }
+
+/* ---------- On-screen keypad (below fastext bar) ----------- */
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.3rem;
+  width: 40ch;
+}
+
+.kp-btn {
+  padding: 0.3em 0;
+  background: #111;
+  border: 1px solid #444;
+  color: #fff;
+  font-family: inherit;
+  font-size: 1em;
+  cursor: pointer;
+  border-radius: 3px;
+  text-align: center;
+  transition: background 0.1s;
+}
+.kp-btn:hover  { background: #333; }
+.kp-btn:active { background: #555; }
+.kp-btn.kp-clear { background: #300; color: #ff6060; border-color: #600; }
+.kp-btn.kp-clear:hover { background: #500; }
+
+/* ============================================================
+   EDITOR — full layout
+   ============================================================ */
+
+/* Full-page section; allows vertical scroll unlike #viewer */
+#editor {
+  display: block;
+  min-height: 100vh;
+  background: #000;
+  color: #fff;
+  font-family: "VT323", "Courier New", Courier, monospace;
+  font-size: clamp(14px, 1.6vw, 18px);
+  overflow-y: auto;
+}
+
+/* ---------- Top bar ---------------------------------------- */
+.editor-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #001a00;
+  border-bottom: 2px solid #00e000;
+  padding: 0.4em 1em;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.editor-topbar-title {
+  color: #00e000;
+  font-weight: bold;
+  font-size: 1.1em;
+  letter-spacing: 0.08ch;
+}
+
+.editor-close-btn {
+  background: #200000;
+  border: 1px solid #ff2020;
+  color: #ff2020;
+  font-family: inherit;
+  font-size: 1em;
+  padding: 0.2em 0.8em;
+  cursor: pointer;
+  border-radius: 2px;
+}
+.editor-close-btn:hover { background: #400000; }
+
+/* ---------- Two-column layout ------------------------------ */
+.editor-layout {
+  display: grid;
+  grid-template-columns: 1fr minmax(280px, 42ch);
+  gap: 1.5rem;
+  padding: 1rem;
+  align-items: start;
+}
+
+/* Stack to single column on narrow viewports */
+@media (max-width: 800px) {
+  .editor-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Shared label style ----------------------------- */
+.editor-label {
+  display: block;
+  color: #ffff00;
+  font-size: 0.85em;
+  letter-spacing: 0.1ch;
+  margin-bottom: 0.25em;
+}
+
+/* ---------- Meta row (page number + title) ----------------- */
+.editor-meta-row {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.8rem;
+}
+
+.editor-field {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 10ch;
+}
+
+.editor-input {
+  background: #0a0a0a;
+  border: 1px solid #444;
+  color: #fff;
+  font-family: inherit;
+  font-size: 1em;
+  padding: 0.25em 0.5em;
+  border-radius: 2px;
+  outline: none;
+  width: 100%;
+}
+.editor-input:focus   { border-color: #00ffff; box-shadow: 0 0 0 1px #00ffff; }
+.editor-input-num     { max-width: 10ch; }
+
+.editor-error   { color: #ff4040; font-size: 0.85em; min-height: 1.2em; }
+.editor-warning { color: #ff9900; font-size: 0.85em; min-height: 1.2em; }
+
+/* ---------- Block-character palette ------------------------ */
+.editor-palette-wrap {
+  margin-bottom: 0.8rem;
+}
+
+.editor-palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.3rem;
+}
+
+.ed-palette-btn {
+  background: #111;
+  border: 1px solid #444;
+  color: #00ffff;
+  font-family: inherit;
+  font-size: 1.3em;
+  width: 2em;
+  height: 2em;
+  cursor: pointer;
+  border-radius: 2px;
+  text-align: center;
+  line-height: 1;
+  transition: background 0.1s, border-color 0.1s;
+  padding: 0;
+}
+.ed-palette-btn:hover  { background: #002020; border-color: #00ffff; }
+.ed-palette-btn:active { background: #004040; }
+
+/* ---------- Lines label bar -------------------------------- */
+.editor-lines-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.4rem;
+}
+
+/* ---------- Line list -------------------------------------- */
+.editor-line-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 0.8rem;
+}
+
+/* One line editor row */
+.ed-line-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: #0a0a0a;
+  border: 1px solid #333;
+  border-radius: 2px;
+  padding: 0.3em 0.4em;
+}
+
+.ed-line-num {
+  color: #555;
+  font-size: 0.85em;
+  min-width: 2ch;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.ed-line-text {
+  flex: 1;
+  background: #000;
+  border: 1px solid #333;
+  color: #fff;
+  font-family: inherit;
+  font-size: 1em;
+  padding: 0.15em 0.4em;
+  border-radius: 2px;
+  outline: none;
+  /* Exactly 40ch wide so the user can see how text fills the grid */
+  max-width: 40ch;
+  min-width: 0;
+}
+.ed-line-text:focus { border-color: #00ffff; }
+
+/* Color swatch group */
+.ed-color-group {
+  display: flex;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.ed-color-swatch {
+  display: block;
+  width: 1.4em;
+  height: 1.4em;
+  border-radius: 2px;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: border-color 0.1s;
+  position: relative;
+}
+.ed-color-swatch:hover  { border-color: #fff; }
+.ed-color-swatch.selected { border-color: #fff; outline: 1px solid #000; }
+
+/* Hide the actual radio button visually (swatch is the click target) */
+.ed-color-radio {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+/* Remove line button */
+.ed-line-remove {
+  background: none;
+  border: 1px solid #600;
+  color: #ff4040;
+  font-family: inherit;
+  font-size: 0.9em;
+  width: 1.8em;
+  height: 1.8em;
+  cursor: pointer;
+  border-radius: 2px;
+  flex-shrink: 0;
+  line-height: 1;
+  padding: 0;
+  transition: background 0.1s;
+}
+.ed-line-remove:hover { background: #200000; }
+
+/* ---------- Action buttons --------------------------------- */
+.editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.8rem;
+}
+
+/* Base button */
+.editor-btn {
+  background: #111;
+  border: 1px solid #555;
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.95em;
+  padding: 0.3em 0.7em;
+  cursor: pointer;
+  border-radius: 2px;
+  transition: background 0.1s;
+  text-align: center;
+  white-space: nowrap;
+}
+.editor-btn:hover  { background: #222; }
+.editor-btn:active { background: #333; }
+.editor-btn:disabled { opacity: 0.4; cursor: default; }
+
+/* Variant: Save */
+.editor-btn-save   { border-color: #00e000; color: #00e000; }
+.editor-btn-save:hover   { background: #001600; }
+
+/* Variant: Export / Import */
+.editor-btn-export { border-color: #00ffff; color: #00ffff; }
+.editor-btn-export:hover { background: #001a1a; }
+
+.editor-btn-import { border-color: #4080ff; color: #4080ff; display: inline-block; }
+.editor-btn-import:hover { background: #000820; }
+
+/* Hidden file input inside label button */
+.editor-file-hidden {
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Variant: New page */
+.editor-btn-add  { border-color: #ffff00; color: #ffff00; }
+.editor-btn-add:hover  { background: #1a1a00; }
+
+.editor-btn-new  { border-color: #ff40ff; color: #ff40ff; }
+.editor-btn-new:hover  { background: #1a001a; }
+
+/* ---------- Save confirmation box -------------------------- */
+.editor-confirm {
+  background: #001600;
+  border: 1px solid #00e000;
+  color: #fff;
+  padding: 0.5em 0.8em;
+  border-radius: 2px;
+  margin-bottom: 0.6rem;
+  font-size: 0.9em;
+  line-height: 1.4;
+}
+
+.ed-share-link {
+  color: #00ffff;
+  word-break: break-all;
+}
+
+/* ---------- Transfer / status messages --------------------- */
+.editor-status {
+  min-height: 1.4em;
+  font-size: 0.9em;
+  margin-bottom: 0.6rem;
+  line-height: 1.4;
+}
+.editor-status-ok      { color: #00e000; }
+.editor-status-warning { color: #ff9900; }
+.editor-status-error   { color: #ff4040; }
+
+/* ---------- My pages list ---------------------------------- */
+.editor-mypages-wrap {
+  margin-top: 0.4rem;
+}
+
+.editor-mypages-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+.ed-mypages-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: #0a0a0a;
+  border: 1px solid #333;
+  border-radius: 2px;
+  padding: 0.3em 0.5em;
+  flex-wrap: wrap;
+}
+
+.ed-mypages-info {
+  flex: 1;
+  color: #fff;
+  font-size: 0.95em;
+  min-width: 10ch;
+}
+
+.ed-mypages-edit { border-color: #ffff00; color: #ffff00; font-size: 0.85em; }
+.ed-mypages-edit:hover { background: #1a1a00; }
+
+.ed-mypages-view { border-color: #00e000; color: #00e000; font-size: 0.85em; }
+.ed-mypages-view:hover { background: #001600; }
+
+.ed-mypages-del  { border-color: #ff2020; color: #ff2020; font-size: 0.85em; }
+.ed-mypages-del:hover  { background: #200000; }
+
+.ed-mypages-empty {
+  color: #555;
+  font-size: 0.9em;
+}
+
+/* ---------- Preview column --------------------------------- */
+.editor-preview-col {
+  position: sticky;
+  top: 3.5rem; /* below topbar */
+}
+
+.editor-preview-label {
+  margin-bottom: 0.4rem;
+}
+
+.editor-preview-wrap {
+  /* Scale down the teletext screen to fit in the sidebar.
+     The screen is always 40ch wide at its own font-size. */
+  overflow: hidden;
+  border: 2px solid #333;
+  border-radius: 2px;
+  background: #000;
+}
+
+/* Preview screen: smaller font so it fits in the col */
+.editor-preview-wrap .teletextScreen {
+  font-size: clamp(10px, 1.1vw, 14px);
+  border: none;
+  user-select: none;
+  -webkit-user-select: none;
+  /* all rows revealed immediately in preview */
+  width: 40ch;
+}
+
+/* Make all content rows visible in the preview (no reveal animation) */
+.editor-preview-wrap .tt-row-content {
+  visibility: visible;
+}
+
+/* ---------- Mode toggle bar (viewer → editor button) ------- */
+.mode-toggle-bar {
+  margin-top: 0.3rem;
+}
+
+.mode-toggle-btn {
+  background: #001a00;
+  border: 1px solid #00e000;
+  color: #00e000;
+  font-family: inherit;
+  font-size: 0.9em;
+  padding: 0.3em 1.2em;
+  cursor: pointer;
+  border-radius: 2px;
+  transition: background 0.1s;
+  letter-spacing: 0.08ch;
+}
+.mode-toggle-btn:hover { background: #003000; }
+
+/* ---------- Scrollbar (should not appear; hide on Chrome) -- */
+::-webkit-scrollbar { display: none; }

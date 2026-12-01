@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TELETEXT BANGKIT</title>
+  <!-- Optional web font; degrades gracefully to system monospace offline. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/teletext.css">
+</head>
+<body>
+
+  <!-- ============ VIEWER (teletext-viewer spec) ============ -->
+  <div id="viewer">
+
+    <main class="screen-wrap">
+      <div class="teletextScreen" id="teletextScreen" aria-live="polite"></div>
+    </main>
+
+    <nav class="fastext-bar" id="fastextBar" aria-label="Tombol Fastext">
+      <button type="button" class="ft-btn ft-red"    data-color="red"    disabled></button>
+      <button type="button" class="ft-btn ft-green"  data-color="green"  disabled></button>
+      <button type="button" class="ft-btn ft-yellow" data-color="yellow" disabled></button>
+      <button type="button" class="ft-btn ft-blue"   data-color="blue"   disabled></button>
+    </nav>
+
+    <nav class="keypad" id="keypad" aria-label="Papan angka">
+      <!-- 0-9 + HAPUS diisi oleh app.js (T8) -->
+    </nav>
+
+    <!-- Toggle: Viewer → Editor -->
+    <div class="mode-toggle-bar">
+      <button type="button" id="openEditorBtn" class="mode-toggle-btn">
+        ✏ EDITOR HALAMAN
+      </button>
+    </div>
+
+  </div>
+
+  <!-- ============ EDITOR (page-editor spec) ============ -->
+  <section id="editor" hidden aria-label="Editor Halaman Teletext">
+
+    <!-- Top bar -->
+    <div class="editor-topbar">
+      <span class="editor-topbar-title">✏ TELETEXT BANGKIT — EDITOR HALAMAN</span>
+      <button type="button" id="closeEditorBtn" class="editor-close-btn">✕ KEMBALI KE VIEWER</button>
+    </div>
+
+    <div class="editor-layout">
+
+      <!-- ===== LEFT: form ===== -->
+      <div class="editor-form-col">
+
+        <!-- Page meta -->
+        <div class="editor-meta-row">
+          <div class="editor-field">
+            <label for="edPageNum" class="editor-label">NOMOR HALAMAN (100–899)</label>
+            <input type="number" id="edPageNum" class="editor-input editor-input-num"
+                   min="100" max="899" placeholder="500" aria-describedby="edPageNumError edBuiltinWarning">
+            <span id="edPageNumError"    class="editor-error"   role="alert" aria-live="polite"></span>
+            <span id="edBuiltinWarning"  class="editor-warning" role="alert" aria-live="polite"></span>
+          </div>
+          <div class="editor-field">
+            <label for="edPageTitle" class="editor-label">JUDUL HALAMAN (maks 32 karakter)</label>
+            <input type="text" id="edPageTitle" class="editor-input editor-input-title"
+                   maxlength="32" placeholder="HALAMAN SAYA" aria-describedby="edTitleError">
+            <span id="edTitleError" class="editor-error" role="alert" aria-live="polite"></span>
+          </div>
+        </div>
+
+        <!-- Block-character palette (E3) -->
+        <div class="editor-palette-wrap">
+          <span class="editor-label">PALET KARAKTER BLOK</span>
+          <div class="editor-palette" id="edPalette" role="toolbar" aria-label="Palet karakter blok">
+            <!-- filled by editor.js -->
+          </div>
+        </div>
+
+        <!-- Lines editor -->
+        <div class="editor-lines-label">
+          <span class="editor-label">BARIS ISI (maks 20)</span>
+          <button type="button" id="edAddLine" class="editor-btn editor-btn-add">+ TAMBAH BARIS</button>
+        </div>
+        <div id="edLineList" class="editor-line-list" aria-label="Daftar baris isi">
+          <!-- filled by editor.js -->
+        </div>
+
+        <!-- Action buttons -->
+        <div class="editor-actions">
+          <button type="button" id="edSaveBtn"   class="editor-btn editor-btn-save">💾 SIMPAN</button>
+          <button type="button" id="edExportBtn" class="editor-btn editor-btn-export">⬇ EKSPOR JSON</button>
+          <label  class="editor-btn editor-btn-import" role="button" tabindex="0">
+            ⬆ IMPOR JSON
+            <input type="file" id="edImportFile" accept=".json" class="editor-file-hidden" aria-label="Impor halaman dari file JSON">
+          </label>
+          <button type="button" id="edNewBtn"    class="editor-btn editor-btn-new">✚ BARU</button>
+        </div>
+
+        <!-- Save confirmation / share link -->
+        <div id="edSaveConfirm" class="editor-confirm" aria-live="polite" hidden></div>
+
+        <!-- Import / export status messages -->
+        <div id="edTransferStatus" class="editor-status" aria-live="polite"></div>
+
+        <!-- My pages list (E7) -->
+        <div class="editor-mypages-wrap">
+          <span class="editor-label">HALAMAN TERSIMPAN</span>
+          <div id="edMyPages" class="editor-mypages-list" aria-label="Daftar halaman tersimpan">
+            <!-- filled by editor.js -->
+          </div>
+        </div>
+
+      </div><!-- /editor-form-col -->
+
+      <!-- ===== RIGHT: live preview ===== -->
+      <div class="editor-preview-col">
+        <span class="editor-label editor-preview-label">PRATINJAU LANGSUNG</span>
+        <div class="editor-preview-wrap">
+          <!-- Inner screen: same .teletextScreen class so shared CSS applies -->
+          <div class="teletextScreen" id="edPreviewScreen" aria-live="off"></div>
+        </div>
+        <!-- Preview fastext row (decorative, not interactive) -->
+        <div class="editor-preview-fastext" id="edPreviewFastext"></div>
+      </div>
+
+    </div><!-- /editor-layout -->
+
+  </section>
+
+  <script src="js/pages.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/editor.js"></script>
+</body>
+</html>
